@@ -126,7 +126,7 @@ See [`.env.example`](./.env.example) at the repo root. Variables are grouped by 
 
 ### Support contacts
 
-- **Tech owner:** Sabih Usman (sabih.usman@gmail.com) — pro-bono sole contributor through Apr 2026
+- **Tech owner:** Sabih Usman (sabih.usman@gmail.com) — pro-bono through Apr 2026
 - **Product owner:** TBD post-handoff
 
 ---
@@ -186,6 +186,6 @@ Other references:
 
 ## License and attribution
 
-Built for Easterseals Iowa. Sole contributor: **Sabih Usman**. Pro bono.
+Built for Easterseals Iowa. Author: **Sabih Usman**. Pro bono.
 
 No license granted to redistribute or re-use this codebase outside the Easterseals Iowa engagement without written permission from the author.
