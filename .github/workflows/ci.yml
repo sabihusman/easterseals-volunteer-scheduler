@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -123,91 +126,10 @@ jobs:
         if: always()
         run: supabase stop --no-backup || true
 
-  e2e:
-    name: Playwright E2E
-    runs-on: ubuntu-latest
-    needs: lint-and-unit
-    # Skip on Dependabot PRs: they run without access to repo secrets
-    # (secrets must be duplicated into the Dependabot namespace), so
-    # SUPABASE_ANON_KEY and other E2E creds come through empty. Unit
-    # tests and lint still run on these PRs.
-    if: github.actor != 'dependabot[bot]'
-    # Only one E2E suite at a time — tests create/delete shifts on a
-    # shared production DB. Parallel runs (push + PR sync events)
-    # delete each other's test shifts mid-test, causing FK errors.
-    concurrency:
-      group: e2e-playwright
-      cancel-in-progress: false
-    env:
-      # Always run Playwright against the production deployment for
-      # now. The earlier attempt to construct the Vercel PR preview
-      # URL from the branch name (e.g. "*-git-<branch>-<team>.vercel.app")
-      # never resolved — branch slugs longer than 63 chars get
-      # truncated by Vercel and the team-slug guess was wrong. We can
-      # add proper preview-URL detection later (Vercel deployment API
-      # or the Vercel GitHub bot's PR comment) once the suite is
-      # otherwise stable.
-      PLAYWRIGHT_BASE_URL: https://easterseals-volunteer-scheduler.vercel.app
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      TEST_VOLUNTEER_EMAIL: ${{ secrets.TEST_VOLUNTEER_EMAIL }}
-      TEST_COORDINATOR_EMAIL: ${{ secrets.TEST_COORDINATOR_EMAIL }}
-      TEST_ADMIN_EMAIL: ${{ secrets.TEST_ADMIN_EMAIL }}
-      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Install Playwright browser (chromium only)
-        run: bunx playwright install --with-deps chromium
-
-      - name: Smoke-check production URL is reachable
-        shell: bash
-        run: |
-          echo "Targeting $PLAYWRIGHT_BASE_URL"
-          if ! curl -fsS -o /dev/null --max-time 30 "$PLAYWRIGHT_BASE_URL"; then
-            echo "Production URL is not reachable. Aborting."
-            exit 1
-          fi
-          echo "Production URL responded OK."
-
-      - name: Run Playwright E2E
-        shell: bash
-        run: |
-          set -o pipefail
-          bunx playwright test --config tests/e2e/playwright.config.ts 2>&1 | tee playwright-output.txt
-
-      - name: Upload Playwright HTML report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          if-no-files-found: warn
-
-      - name: Upload Playwright output
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-output
-          path: playwright-output.txt
-          if-no-files-found: warn
-
   comment-on-pr:
     name: Comment test results on PR
     runs-on: ubuntu-latest
-    needs: [lint-and-unit, e2e]
+    needs: lint-and-unit
     if: github.event_name == 'pull_request' && always()
     # The default GITHUB_TOKEN on PRs from feature branches has
     # contents:read only — it can't post comments back to the PR.
@@ -225,13 +147,6 @@ jobs:
           path: ./vitest
         continue-on-error: true
 
-      - name: Download Playwright output
-        uses: actions/download-artifact@v8
-        with:
-          name: playwright-output
-          path: ./playwright
-        continue-on-error: true
-
       - name: Post combined comment
         uses: actions/github-script@v9
         with:
@@ -245,9 +160,7 @@ jobs:
               }
             };
             const vitest = read('./vitest/vitest-output.txt');
-            const playwright = read('./playwright/playwright-output.txt');
             const unitStatus = '${{ needs.lint-and-unit.result }}';
-            const e2eStatus = '${{ needs.e2e.result }}';
             const badge = (r) => r === 'success' ? '✅' : r === 'skipped' ? '⏭️' : '❌';
             const body = [
               '### 🧪 Test Results',
@@ -255,20 +168,11 @@ jobs:
               `| Stage | Status |`,
               `| --- | --- |`,
               `| Lint + Vitest | ${badge(unitStatus)} ${unitStatus} |`,
-              `| Playwright E2E | ${badge(e2eStatus)} ${e2eStatus} |`,
               '',
               '<details><summary>Vitest output (tail)</summary>',
               '',
               '```',
               vitest,
-              '```',
-              '',
-              '</details>',
-              '',
-              '<details><summary>Playwright output (tail)</summary>',
-              '',
-              '```',
-              playwright,
               '```',
               '',
               '</details>',

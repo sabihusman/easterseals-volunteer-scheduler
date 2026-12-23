@@ -6,14 +6,14 @@ Day-to-day operations for a maintainer running this app in production. Assumes y
 
 **Production deploys are triggered by merging to `main`.** Vercel watches `main` indirectly — the canonical pipeline runs through GitHub Actions ([`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)):
 
-1. PR opens against `main`, CI runs `Lint + Vitest unit tests` and `Playwright E2E`. Both must pass plus an approving review.
+1. PR opens against `main`, CI runs `Lint + Vitest unit tests`. It must pass, plus an approving review.
 2. PR is squash-merged to `main`. The `Deploy` workflow fires.
 3. Workflow steps:
    - Install Supabase CLI (needed because the `prebuild` npm script regenerates `src/integrations/supabase/types.ts` from the live schema).
    - `supabase link --project-ref esycmohgumryeqteiwla`.
    - `bun install` and `bunx vitest run` as a final sanity check.
    - `vercel pull` to fetch the prod env, `vercel build --prod`, `vercel deploy --prebuilt --prod`.
-4. Vercel updates the production alias `easterseals-volunteer-scheduler.vercel.app`. Within ~30 seconds the new bundle is live globally.
+4. Vercel updates the production alias `easterseals-volunteer-scheduler.vercel.app`. Within ~30 seconds the new bundle is live globally. `Playwright E2E` then runs against it.
 5. **Database migrations do not auto-apply.** If your PR added a SQL file under `supabase/migrations/`, run `supabase db push --linked` manually — see below.
 
 **To verify a deploy succeeded:**
@@ -89,7 +89,7 @@ Secrets live in three places, each rotated differently:
 
 If leaked: regenerate from Supabase dashboard → Settings → API → "Regenerate service_role key". This **immediately invalidates** the old key. Then update:
 
-- GitHub Actions secret `SUPABASE_SERVICE_ROLE_KEY` (Settings → Secrets and variables → Actions, plus Dependabot's separate namespace if E2E uses it).
+- GitHub Actions secret `SUPABASE_SERVICE_ROLE_KEY` in the `production-ci` environment (Settings → Environments). It should not also exist as a repository-level or Dependabot secret.
 - Any Vercel env vars referencing it (probably none — the frontend uses the publishable key).
 - Local `.env.local` files (warn the team).
 

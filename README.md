@@ -110,7 +110,7 @@ See [`.env.example`](./.env.example) at the repo root. Variables are grouped by 
 
 - **Vercel dashboard:** frontend `VITE_*` vars
 - **Supabase project secrets:** edge-function vars (MailerSend, Twilio, sandbox toggles) — set via `supabase secrets set ...`
-- **GitHub Actions secrets:** CI-only vars (Vercel tokens, E2E credentials, Android keystore). Duplicate into `Settings → Secrets → Dependabot` so dependabot PRs can run E2E against them
+- **GitHub Actions secrets:** CI-only vars (Vercel tokens, E2E credentials, Android keystore). Production secrets belong in the `production-ci` environment (Settings → Environments), limited to the `main` branch
 
 ### Deployment
 

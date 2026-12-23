@@ -108,8 +108,9 @@ Routes are organized by role (`/dashboard`, `/coordinator`, `/admin/*`) plus sha
 **CI checks** that gate PR merges:
 
 - `Lint + Vitest unit tests` — `bun run lint` (ESLint, `--max-warnings=0`) → `bun run typecheck` (`tsc --build`) → `bunx vitest run`
-- `Playwright E2E` — runs against the **production URL** (not a preview). See [DECISION_LOG.md § E2E against production](./DECISION_LOG.md#e2e-tests-run-against-production-temporarily) for why and the planned fix.
-- `Comment test results on PR` — combines the two above into a single PR comment with the test output tail.
+- `Comment test results on PR` — posts the unit-test result and output tail as a PR comment.
+
+`Playwright E2E` is not a PR check. It runs from `main` after each successful deploy, against the **production URL**. See [DECISION_LOG.md § E2E against production](./DECISION_LOG.md#e2e-tests-run-against-production-temporarily) for why and the planned fix.
 
 **Branch protection on `main`** requires the `Lint + Vitest unit tests` check to pass and a PR review; force-pushes are blocked.
 
@@ -118,7 +119,7 @@ Routes are organized by role (`/dashboard`, `/coordinator`, `/admin/*`) plus sha
 - **Free-tier ceilings** — Supabase free plan caps at 500MB DB / 1GB egress / 2GB bandwidth. Current usage is well under (production volume is ~50 active volunteers); upgrade triggers documented in [OPERATIONS_RUNBOOK.md § Upgrade triggers](./OPERATIONS_RUNBOOK.md#upgrade-triggers-for-pro-plans).
 - **God components** — A few page components have grown past 600 lines (`AdminUsers.tsx`, `ManageShifts.tsx`, `ShiftConfirmation.tsx`). They handle state, data fetching, and presentation in one file. Slated for decomposition but not blocking; flagged here so a maintainer doesn't mistake the size for unfinished work.
 - **`(supabase as any)` cast pattern** — Used at every RPC call site for RPCs the type generator doesn't cover (`waitlist_accept`, MFA functions, calendar feed). Documented in [eslint.config.js](../eslint.config.js); switching to typed RPC wrappers is deferred until type generation covers them upstream.
-- **E2E suite hits production** — Tests create/cancel real shifts on the production DB (with E2E-tagged user accounts that the cleanup helpers aggressively prune). This exists because the early attempt to construct preview-deploy URLs from branch names couldn't reliably resolve them (see ci.yml comment). The proper fix is to use the Vercel deployment API to discover the preview URL for a given commit. Tracked as Sprint 3 work.
+- **E2E suite hits production** — Tests create/cancel real shifts on the production DB (with E2E-tagged user accounts that the cleanup helpers aggressively prune). This exists because the early attempt to construct preview-deploy URLs from branch names couldn't reliably resolve them (see DECISION_LOG.md). The proper fix is to use the Vercel deployment API to discover the preview URL for a given commit. Tracked as Sprint 3 work.
 - **No iOS native wrapper** — Android ships as a Trusted Web Activity through the Play Store; iOS users get the PWA install prompt but no App Store presence. Out of scope for this engagement.
 - **14 of 15 pg_cron jobs are dashboard-managed** — A fresh Supabase project will not recreate them automatically. See [issue #116](https://github.com/sabihusman/easterseals-volunteer-scheduler/issues/116).
 - **Single-developer engagement ending** — All institutional knowledge is in this docs package and the commit history. The point of this Sprint 2 Phase 3 documentation effort is to make the handoff to a future maintainer clean.

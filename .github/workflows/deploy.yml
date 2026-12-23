@@ -4,12 +4,18 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # Limit this environment to the main branch and keep the deploy secrets
+    # in it (Settings > Environments), not at repository level.
+    environment: production-ci
     steps:
       - uses: actions/checkout@v6
 
