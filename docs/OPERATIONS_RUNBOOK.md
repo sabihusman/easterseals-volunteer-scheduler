@@ -2,6 +2,8 @@
 
 Day-to-day operations for a maintainer running this app in production. Assumes you've read [ARCHITECTURE_OVERVIEW.md](./ARCHITECTURE_OVERVIEW.md) and have shell access to the repo plus dashboard access to Vercel and Supabase.
 
+> `<SUPABASE_PROJECT_REF>` in the commands below is the `project_id` value in `supabase/config.toml`.
+
 ## Deployment flow
 
 **Production deploys are triggered by merging to `main`.** Vercel watches `main` indirectly — the canonical pipeline runs through GitHub Actions ([`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)):
@@ -10,7 +12,7 @@ Day-to-day operations for a maintainer running this app in production. Assumes y
 2. PR is squash-merged to `main`. The `Deploy` workflow fires.
 3. Workflow steps:
    - Install Supabase CLI (needed because the `prebuild` npm script regenerates `src/integrations/supabase/types.ts` from the live schema).
-   - `supabase link --project-ref esycmohgumryeqteiwla`.
+   - `supabase link --project-ref <SUPABASE_PROJECT_REF>`.
    - `bun install` and `bunx vitest run` as a final sanity check.
    - `vercel pull` to fetch the prod env, `vercel build --prod`, `vercel deploy --prebuilt --prod`.
 4. Vercel updates the production alias `easterseals-volunteer-scheduler.vercel.app`. Within ~30 seconds the new bundle is live globally. `Playwright E2E` then runs against it.
@@ -34,7 +36,7 @@ Migrations are **forward-only** and applied **manually** — by design. The `Dep
    ```bash
    git checkout main && git pull
    supabase login                                        # one-time
-   supabase link --project-ref esycmohgumryeqteiwla      # one-time per clone
+   supabase link --project-ref <SUPABASE_PROJECT_REF>    # one-time per clone
    supabase db push --linked
    ```
 3. `supabase db push` shows you a diff of pending migrations and asks for confirmation. Read it. Postgres errors here are usually about missing privileges or syntax that worked in a personal project but not against the prod role; fix forward in a new migration.
@@ -142,7 +144,7 @@ curl -sI https://easterseals-volunteer-scheduler.vercel.app | head -1     # 200
 gh run list --workflow Deploy --branch main --limit 3
 
 # Edge functions responding?
-curl -sI https://esycmohgumryeqteiwla.supabase.co/functions/v1/send-email \
+curl -sI https://<SUPABASE_PROJECT_REF>.supabase.co/functions/v1/send-email \
   -H "Authorization: Bearer $SUPABASE_ANON_KEY" -X OPTIONS | head -1      # 200/204
 ```
 
@@ -161,20 +163,20 @@ Edge functions live in `supabase/functions/<name>/index.ts`. They are **not** de
 
 **To deploy a single function:**
 ```bash
-supabase functions deploy <name> --project-ref esycmohgumryeqteiwla
+supabase functions deploy <name> --project-ref <SUPABASE_PROJECT_REF>
 ```
 
 **To deploy all functions:**
 ```bash
 for fn in supabase/functions/*/; do
   name=$(basename "$fn")
-  supabase functions deploy "$name" --project-ref esycmohgumryeqteiwla
+  supabase functions deploy "$name" --project-ref <SUPABASE_PROJECT_REF>
 done
 ```
 
 **To set/update secrets that an edge function needs:**
 ```bash
-supabase secrets set MAILERSEND_API_KEY=<value> --project-ref esycmohgumryeqteiwla
+supabase secrets set MAILERSEND_API_KEY=<value> --project-ref <SUPABASE_PROJECT_REF>
 ```
 
 **To inspect runtime logs:** dashboard → Edge Functions → select the function → Logs tab.
@@ -303,8 +305,8 @@ If the app is down or unusably slow:
 
 ## Contact / escalation
 
-- **Tech owner during this engagement:** Sabih Usman (sabih.usman@gmail.com).
-- **Supabase project ID:** `esycmohgumryeqteiwla` (org owner: Easterseals Iowa account).
+- **Tech owner during this engagement:** Sabih Usman.
+- **Supabase project:** see the Supabase dashboard (org-owned).
 - **Vercel project:** `easterseals-volunteer-scheduler`.
 - **GitHub repo:** `sabihusman/easterseals-volunteer-scheduler`.
 
