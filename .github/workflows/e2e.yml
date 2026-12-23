@@ -1,0 +1,84 @@
+name: E2E (production)
+
+# Runs only from main, because the suite needs the production
+# service_role key. Pull requests never see that key.
+on:
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  e2e:
+    name: Playwright E2E
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Limit this environment to the main branch and keep the secrets below
+    # in it (Settings > Environments), not at repository level.
+    environment: production-ci
+    # Only one E2E suite at a time: tests create and delete shifts on a
+    # shared production DB, so parallel runs would delete each other's data.
+    concurrency:
+      group: e2e-playwright
+      cancel-in-progress: false
+    env:
+      # Runs against the live production site, straight after a deploy.
+      # See docs/DECISION_LOG.md, "E2E tests run against production".
+      PLAYWRIGHT_BASE_URL: https://easterseals-volunteer-scheduler.vercel.app
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      TEST_VOLUNTEER_EMAIL: ${{ secrets.TEST_VOLUNTEER_EMAIL }}
+      TEST_COORDINATOR_EMAIL: ${{ secrets.TEST_COORDINATOR_EMAIL }}
+      TEST_ADMIN_EMAIL: ${{ secrets.TEST_ADMIN_EMAIL }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Playwright browser (chromium only)
+        run: bunx playwright install --with-deps chromium
+
+      - name: Smoke-check production URL is reachable
+        shell: bash
+        run: |
+          echo "Targeting $PLAYWRIGHT_BASE_URL"
+          if ! curl -fsS -o /dev/null --max-time 30 "$PLAYWRIGHT_BASE_URL"; then
+            echo "Production URL is not reachable. Aborting."
+            exit 1
+          fi
+          echo "Production URL responded OK."
+
+      - name: Run Playwright E2E
+        shell: bash
+        run: |
+          set -o pipefail
+          bunx playwright test --config tests/e2e/playwright.config.ts 2>&1 | tee playwright-output.txt
+
+      # Only the text output is uploaded. This repo is public, so anyone
+      # signed in to GitHub can download its artifacts; the HTML report can
+      # hold screenshots and videos of the production app.
+      - name: Upload Playwright output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-output
+          path: playwright-output.txt
+          if-no-files-found: warn

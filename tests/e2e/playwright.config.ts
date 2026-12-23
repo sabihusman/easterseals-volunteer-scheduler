@@ -36,7 +36,8 @@ export default defineConfig({
     : [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: {
     baseURL,
-    trace: "retain-on-failure",
+    // Traces record request headers, including API keys, so keep them local.
+    trace: process.env.CI ? "off" : "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
     // Default viewport emulates a typical desktop.

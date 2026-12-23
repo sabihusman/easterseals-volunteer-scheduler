@@ -79,7 +79,7 @@ cp .env.example .env
 
 # 3. Link your Supabase project (once per clone)
 supabase login
-supabase link --project-ref esycmohgumryeqteiwla
+supabase link --project-ref <SUPABASE_PROJECT_REF>   # project_id in supabase/config.toml
 
 # 4. Run the dev server
 bun run dev        # http://localhost:8080
@@ -110,7 +110,7 @@ See [`.env.example`](./.env.example) at the repo root. Variables are grouped by 
 
 - **Vercel dashboard:** frontend `VITE_*` vars
 - **Supabase project secrets:** edge-function vars (MailerSend, Twilio, sandbox toggles) — set via `supabase secrets set ...`
-- **GitHub Actions secrets:** CI-only vars (Vercel tokens, E2E credentials, Android keystore). Duplicate into `Settings → Secrets → Dependabot` so dependabot PRs can run E2E against them
+- **GitHub Actions secrets:** CI-only vars (Vercel tokens, E2E credentials). Production secrets belong in the `production-ci` environment (Settings → Environments), limited to the `main` branch
 
 ### Deployment
 
@@ -126,7 +126,7 @@ See [`.env.example`](./.env.example) at the repo root. Variables are grouped by 
 
 ### Support contacts
 
-- **Tech owner:** Sabih Usman (sabih.usman@gmail.com) — pro-bono through Apr 2026
+- **Tech owner:** Sabih Usman — pro-bono through Apr 2026
 - **Product owner:** TBD post-handoff
 
 ---
@@ -142,7 +142,7 @@ See [`.env.example`](./.env.example) at the repo root. Variables are grouped by 
        │ Supabase client (JWT)
        ▼
 ┌──────────────────────────────────────────────────────────┐
-│  Supabase — esycmohgumryeqteiwla                         │
+│  Supabase                                                │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐ │
 │  │ Postgres │  │   Auth   │  │ Storage  │  │   Edge   │ │
 │  │  + RLS   │  │ (Turn-   │  │          │  │ Functions│ │

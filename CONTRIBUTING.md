@@ -66,7 +66,7 @@ supabase stop
 
 Optional — the stack is harmless to leave running. Each `npm run test:rls` resets DB state on the existing stack.
 
-**CI behavior:** the `RLS integration tests` job runs in parallel with `Playwright E2E` after `Lint + Vitest unit tests` passes. Skips on Dependabot PRs.
+**CI behavior:** the `RLS integration tests` job runs after `Lint + Vitest unit tests` passes. `Playwright E2E` does not run on PRs; it runs from `main` after each deploy ([e2e.yml](.github/workflows/e2e.yml)). Skips on Dependabot PRs.
 
 ## Linting
 

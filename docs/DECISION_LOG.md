@@ -49,8 +49,9 @@ Architectural decisions and the reasoning behind them. Each entry: date, decisio
 **Alternatives considered:**
 - Spin up a per-PR ephemeral Supabase project: rejected — the migration history is large and provisioning would dominate CI time.
 - Use the Vercel deployment API to discover the preview URL for a given commit: planned for Sprint 3. Requires storing a Vercel API token in CI and adding a "wait for preview ready" step.
-- Run E2E only on main: rejected — defeats the point of catching regressions before merge.
+- Run E2E only on main: rejected at first — defeats the point of catching regressions before merge. Adopted 2026-12, see the update below.
 **Consequences:** E2E tests must be self-cleaning (every spec restores prod data via `afterEach`). The shared production DB means parallel CI runs (push + PR sync events) can step on each other; a `concurrency: e2e-playwright` gate in CI forces serial execution. Net cost is acceptable but real — listed as the next thing to fix in the runbook.
+**Update (2026-12-23):** E2E now runs only from `main`, after each successful deploy ([e2e.yml](../.github/workflows/e2e.yml)). PR runs tested the live site rather than the PR's own code, so they could not catch a PR's regressions, and they gave every branch the production `service_role` key. Trade-off: changes to the E2E specs themselves are first exercised after merge. Bringing E2E back to PRs should use a non-production database, for example the local Supabase stack the RLS tests already use.
 
 ---
 

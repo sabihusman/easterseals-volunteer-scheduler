@@ -108,12 +108,11 @@ You'll also need to set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_R
    ```
    PR description should have `## Summary` (1–3 bullets) and `## Test plan` (checklist).
 
-5. **CI runs three jobs**:
+5. **CI runs these jobs**:
    - `Lint + Vitest unit tests` (≈2 min) — required for merge
-   - `Playwright E2E` (≈3–5 min) — runs against prod, gated behind `github.actor != 'dependabot[bot]'`
-   - `Comment test results on PR` — posts both outputs in a single comment
+   - `Comment test results on PR` — posts the unit-test output as a comment
 
-6. **Branch protection** on main requires `Lint + Vitest unit tests` to pass and at least one approving review. The `Playwright E2E` check is informational; some Dependabot PRs run without it because Dependabot can't access E2E secrets unless you duplicate them into the Dependabot secret namespace.
+6. **Branch protection** on main requires `Lint + Vitest unit tests` to pass and at least one approving review. `Playwright E2E` does not run on PRs; it runs from `main` after each deploy, so check its result in the Actions tab after merging.
 
 7. **Merge.** Squash-merge is the project default — keeps `main`'s history linear. Delete the branch after merging.
 
