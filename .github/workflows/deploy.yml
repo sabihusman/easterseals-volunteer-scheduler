@@ -17,9 +17,9 @@ jobs:
     # in it (Settings > Environments), not at repository level.
     environment: production-ci
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: latest
 
@@ -28,7 +28,7 @@ jobs:
         # --linked) can run during `vercel build`. Without this, the build
         # would fail on the fresh deploy runner because `supabase` isn't
         # available on the PATH.
-        uses: supabase/setup-cli@v2
+        uses: supabase/setup-cli@afb1b15109756ea5cf9d8985a359d9095235ca2b # v2.1.2
         with:
           version: latest
 
