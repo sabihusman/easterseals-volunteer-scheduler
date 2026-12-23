@@ -1,5 +1,9 @@
 # Sprint 4 — Android App Setup Guide
 
+> **Status (2026-12-23):** the Android app was never released, and its CI build workflow
+> (`.github/workflows/android.yml`) has been removed. If the app is picked up again, restore
+> the workflow from git history and create a **new** signing key. Do not reuse an earlier one.
+
 Everything the code can automate is already done. This guide walks you through the manual steps
 that require interactive input (keystore creation, Play Console setup).
 
@@ -27,7 +31,6 @@ that require interactive input (keystore creation, Play Console setup).
 | `vercel.json` | Serves assetlinks.json with correct Content-Type |
 | `src/main.tsx` | Detects TWA context via `document.referrer` |
 | `src/pages/PrivacyPolicy.tsx` | Privacy policy at `/privacy` |
-| `.github/workflows/android.yml` | CI builds on `android-v*` tag push |
 | `.gitignore` | Excludes `android-release-key.jks` (defense-in-depth — the keystore should live outside the repo entirely; see security note above) |
 | `vite.config.ts` | Manifest configured with `short_name: "ES Volunteers"`, `orientation: "portrait"`, maskable icons |
 | `docs/play-store-listing.md` | Listing copy + checklist |
